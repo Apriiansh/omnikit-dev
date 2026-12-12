@@ -52,6 +52,7 @@ import dev.omnikit.core.detect.ToolDetector
 import dev.omnikit.feature.activity.ActivityScreen
 import dev.omnikit.feature.home.HomeScreen
 import dev.omnikit.feature.image.ui.ImageToolScreen
+import dev.omnikit.feature.pdf.ui.PdfToolScreen
 import dev.omnikit.feature.settings.SettingsScreen
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -68,6 +69,11 @@ private data object SettingsRoute
 
 @Serializable
 private data class ImageToolRoute(
+    val uri: String? = null,
+)
+
+@Serializable
+private data class PdfToolRoute(
     val uri: String? = null,
 )
 
@@ -232,6 +238,11 @@ private fun SharedPayloadEffect(
                 mimeResult.tools.contains(Tool.IMAGE) -> {
                 navController.navigate(ImageToolRoute(uri = sharedPayload.uri))
             }
+            (sharedPayload.uri != null) &&
+                (mimeResult is DetectionResult.MatchingTools) &&
+                mimeResult.tools.contains(Tool.PDF) -> {
+                navController.navigate(PdfToolRoute(uri = sharedPayload.uri))
+            }
             !sharedPayload.text.isNullOrBlank() -> {
                 snackbarHostState.showSnackbar(sharedTextMessage(detector, sharedPayload.text))
             }
@@ -286,8 +297,10 @@ private fun OmniKitNavHost(
                 appName = stringResource(R.string.app_name),
                 youtubeEnabled = BuildConfig.YOUTUBE_ENABLED,
                 onOpenTool = { tool, uri ->
-                    if (tool == Tool.IMAGE) {
-                        navController.navigate(ImageToolRoute(uri = uri))
+                    when (tool) {
+                        Tool.IMAGE -> navController.navigate(ImageToolRoute(uri = uri))
+                        Tool.PDF -> navController.navigate(PdfToolRoute(uri = uri))
+                        else -> Unit
                     }
                 },
                 onUpcomingTool = { tool ->
@@ -311,6 +324,14 @@ private fun OmniKitNavHost(
         composable<ImageToolRoute> { entry ->
             val (uri) = entry.toRoute<ImageToolRoute>()
             ImageToolScreen(
+                initialUri = uri,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<PdfToolRoute> { entry ->
+            val (uri) = entry.toRoute<PdfToolRoute>()
+            PdfToolScreen(
                 initialUri = uri,
                 onBack = { navController.popBackStack() },
             )

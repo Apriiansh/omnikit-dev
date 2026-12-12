@@ -74,8 +74,8 @@ fun HomeScreen(
             when (val detected = detector.fromMime(mime)) {
                 is DetectionResult.MatchingTools -> {
                     val primary = detected.tools.first()
-                    if (primary == Tool.IMAGE) {
-                        onOpenTool(Tool.IMAGE, uri.toString())
+                    if (primary == Tool.IMAGE || primary == Tool.PDF) {
+                        onOpenTool(primary, uri.toString())
                     } else {
                         onUpcomingTool(primary)
                     }
@@ -205,15 +205,16 @@ fun HomeScreen(
                 onClick = { onOpenTool(Tool.IMAGE, null) },
             )
 
+            ToolTile(
+                title = "PDF tools",
+                subtitle = "Merge, split, images to PDF, compress, page grid",
+                icon = Icons.Outlined.PictureAsPdf,
+                badge = "Ready",
+                ready = true,
+                onClick = { onOpenTool(Tool.PDF, null) },
+            )
+
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                CompactToolTile(
-                    title = "PDF tools",
-                    subtitle = "Merge, split, compress",
-                    icon = Icons.Outlined.PictureAsPdf,
-                    milestone = "M2",
-                    modifier = Modifier.weight(1f),
-                    onClick = { onUpcomingTool(Tool.PDF) },
-                )
                 CompactToolTile(
                     title = "Text scanner",
                     subtitle = "Camera, image, screen",
@@ -222,9 +223,6 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                     onClick = { onUpcomingTool(Tool.OCR) },
                 )
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 CompactToolTile(
                     title = "Video and audio",
                     subtitle = "Convert and compress",
@@ -233,15 +231,16 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                     onClick = { onUpcomingTool(Tool.VIDEO) },
                 )
-                CompactToolTile(
-                    title = "Downloader",
-                    subtitle = if (youtubeEnabled) "YT, X, IG, TikTok, FB" else "X, IG, TikTok, FB",
-                    icon = Icons.Outlined.Download,
-                    milestone = "M5",
-                    modifier = Modifier.weight(1f),
-                    onClick = { onUpcomingTool(Tool.DOWNLOAD) },
-                )
             }
+
+            CompactToolTile(
+                title = "Downloader",
+                subtitle = if (youtubeEnabled) "YT, X, IG, TikTok, FB" else "X, IG, TikTok, FB",
+                icon = Icons.Outlined.Download,
+                milestone = "M5",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onUpcomingTool(Tool.DOWNLOAD) },
+            )
         }
     }
 }
