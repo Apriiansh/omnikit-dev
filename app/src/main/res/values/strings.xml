@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Omnikit</string>
+    <string name="m0_subtitle">All-in-one offline toolkit</string>
+    <string name="m0_flavor_label">Build flavor: %1$s</string>
+    <string name="m0_youtube_enabled">YouTube downloader: Enabled</string>
+    <string name="m0_youtube_disabled">YouTube downloader: Disabled</string>
+</resources>

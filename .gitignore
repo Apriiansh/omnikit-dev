@@ -1,0 +1,20 @@
+# Gradle and build outputs
+.gradle/
+build/
+**/build/
+
+# Android Studio and IDE
+.idea/
+*.iml
+*.hprof
+
+# Local configuration and secrets
+local.properties
+.env
+*.jks
+*.keystore
+google-services.json
+
+# OS files
+.DS_Store
+Thumbs.db
