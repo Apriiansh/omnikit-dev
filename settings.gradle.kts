@@ -25,3 +25,12 @@ rootProject.name = "omnikit-dev"
 
 include(":app")
 include(":core:designsystem")
+include(":core:detect")
+include(":core:data")
+include(":core:storage")
+include(":core:jobs")
+include(":core:telemetry")
+include(":feature:home")
+include(":feature:activity")
+include(":feature:settings")
+include(":feature:image")

@@ -2,8 +2,18 @@ naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
 
+complexity:
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    allowedFunctionsPerClass: 16
+
 style:
   MagicNumber:
     active: false
   MaxLineLength:
     maxLineLength: 120
+  ReturnCount:
+    max: 4
