@@ -27,12 +27,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
@@ -60,15 +60,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.omnikit.core.data.db.JobEntity
 import dev.omnikit.core.data.db.JobStatus
+import dev.omnikit.core.designsystem.component.BeforeAfterSizeMeter
 import dev.omnikit.core.designsystem.component.OmniCard
 import dev.omnikit.core.designsystem.component.OmniMetricPill
 import dev.omnikit.core.designsystem.component.SectionLabel
+import dev.omnikit.core.designsystem.component.ToolPageSubtitle
 import dev.omnikit.core.designsystem.format.formatFileSize
 import dev.omnikit.core.designsystem.theme.LocalOmniColors
 import dev.omnikit.core.designsystem.theme.LocalOmniSpacing
@@ -112,7 +115,7 @@ fun PdfToolScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("PDF tools") },
+                title = { Text("PDF") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -129,6 +132,8 @@ fun PdfToolScreen(
                     .padding(horizontal = spacing.md, vertical = spacing.xs),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
+            ToolPageSubtitle("Merge, split, convert images to PDF, compress, or reorder pages")
+
             Row(
                 modifier =
                     Modifier
@@ -216,6 +221,7 @@ fun PdfToolScreen(
                     state.activeJob?.let { job ->
                         PdfJobResultCard(
                             job = job,
+                            beforeBytes = state.files.sumOf { it.sizeBytes.coerceAtLeast(0L) },
                             onOpen = viewModel::openOutput,
                             onShare = viewModel::shareOutput,
                         )
@@ -439,7 +445,12 @@ private fun VisualPageGridContent(
         }
 
         state.activeJob?.let { job ->
-            PdfJobResultCard(job = job, onOpen = onOpen, onShare = onShare)
+            PdfJobResultCard(
+                job = job,
+                beforeBytes = state.files.firstOrNull()?.sizeBytes ?: 0L,
+                onOpen = onOpen,
+                onShare = onShare,
+            )
         }
 
         val isRunning =
@@ -525,11 +536,13 @@ private fun PageThumbCard(
 @Composable
 private fun PdfJobResultCard(
     job: JobEntity,
+    beforeBytes: Long,
     onOpen: (String) -> Unit,
     onShare: (String) -> Unit,
 ) {
     val spacing = LocalOmniSpacing.current
     val colors = LocalOmniColors.current
+    val context = LocalContext.current
     val dotColor =
         when (job.status) {
             JobStatus.DONE -> colors.success
@@ -537,6 +550,21 @@ private fun PdfJobResultCard(
             JobStatus.RUNNING, JobStatus.QUEUED -> colors.warning
             JobStatus.CANCELLED -> colors.textMuted
         }
+    val firstUri =
+        remember(job.outputUrisJson) {
+            job.outputUrisJson?.let { raw ->
+                runCatching { Json.decodeFromString<List<String>>(raw).firstOrNull() }.getOrNull()
+            }
+        }
+    var afterBytes by remember(firstUri) { mutableStateOf(0L) }
+    LaunchedEffect(firstUri) {
+        if (firstUri != null) {
+            afterBytes =
+                runCatching {
+                    context.contentResolver.openAssetFileDescriptor(Uri.parse(firstUri), "r")?.use { it.length } ?: 0L
+                }.getOrDefault(0L)
+        }
+    }
 
     OmniCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -557,39 +585,43 @@ private fun PdfJobResultCard(
             Spacer(modifier = Modifier.height(spacing.xs))
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
-        job.outputSummary?.let { summary ->
-            Spacer(modifier = Modifier.height(spacing.xs))
-            OmniMetricPill(text = summary)
+        if (job.status == JobStatus.DONE && beforeBytes > 0L && afterBytes > 0L) {
+            Spacer(modifier = Modifier.height(spacing.sm))
+            BeforeAfterSizeMeter(beforeBytes = beforeBytes, afterBytes = afterBytes)
+        } else {
+            job.outputSummary?.let { summary ->
+                Spacer(modifier = Modifier.height(spacing.xs))
+                OmniMetricPill(text = summary)
+            }
         }
         job.error?.let { err ->
             Spacer(modifier = Modifier.height(spacing.xs))
             Text(err, style = MaterialTheme.typography.bodyMedium, color = colors.error)
         }
-        if (job.status == JobStatus.DONE && !job.outputUrisJson.isNullOrBlank()) {
-            val firstUri =
-                runCatching { Json.decodeFromString<List<String>>(job.outputUrisJson!!).firstOrNull() }
-                    .getOrNull()
-            if (firstUri != null) {
-                Spacer(modifier = Modifier.height(spacing.xs))
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    OutlinedButton(
-                        onClick = { onOpen(firstUri) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text("Open")
-                    }
-                    OutlinedButton(
-                        onClick = { onShare(firstUri) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text("Share")
-                    }
+        if (job.status == JobStatus.DONE && firstUri != null) {
+            Spacer(modifier = Modifier.height(spacing.xs))
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                OutlinedButton(
+                    onClick = { onOpen(firstUri) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Open")
+                }
+                OutlinedButton(
+                    onClick = { onShare(firstUri) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Share")
                 }
             }
         }

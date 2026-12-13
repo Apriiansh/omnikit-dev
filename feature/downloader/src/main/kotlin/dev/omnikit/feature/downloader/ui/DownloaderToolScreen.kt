@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,16 +38,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import dev.omnikit.core.data.db.JobEntity
 import dev.omnikit.core.data.db.JobStatus
 import dev.omnikit.core.designsystem.component.OmniCard
 import dev.omnikit.core.designsystem.component.OmniMetricPill
 import dev.omnikit.core.designsystem.component.SectionLabel
+import dev.omnikit.core.designsystem.component.ToolPageSubtitle
 import dev.omnikit.core.designsystem.theme.LocalOmniColors
 import dev.omnikit.core.designsystem.theme.LocalOmniSpacing
 import dev.omnikit.feature.downloader.engine.DownloadPreset
@@ -96,6 +101,14 @@ fun DownloaderToolScreen(
                     .padding(horizontal = spacing.md, vertical = spacing.xs),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
+            ToolPageSubtitle(
+                if (youtubeEnabled) {
+                    "Download MP4, MP3, or M4A from YouTube, Facebook, X, Threads, Instagram, and TikTok"
+                } else {
+                    "Download MP4, MP3, or M4A from Facebook, X, Threads, Instagram, and TikTok"
+                },
+            )
+
             OmniCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -277,6 +290,19 @@ fun DownloaderToolScreen(
 private fun VideoInfoCard(info: VideoInfo) {
     val spacing = LocalOmniSpacing.current
     OmniCard(modifier = Modifier.fillMaxWidth()) {
+        if (info.thumbnail.isNotBlank()) {
+            AsyncImage(
+                model = info.thumbnail,
+                contentDescription = info.title,
+                contentScale = ContentScale.Crop,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(12.dp)),
+            )
+            Spacer(modifier = Modifier.height(spacing.sm))
+        }
         Text(
             text = info.title,
             style = MaterialTheme.typography.titleMedium,

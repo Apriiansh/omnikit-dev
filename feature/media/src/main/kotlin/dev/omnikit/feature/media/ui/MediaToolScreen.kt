@@ -1,8 +1,11 @@
 package dev.omnikit.feature.media.ui
 
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,8 +41,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,9 +57,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.omnikit.core.data.db.JobEntity
 import dev.omnikit.core.data.db.JobStatus
+import dev.omnikit.core.designsystem.component.BeforeAfterSizeMeter
 import dev.omnikit.core.designsystem.component.OmniCard
 import dev.omnikit.core.designsystem.component.OmniMetricPill
 import dev.omnikit.core.designsystem.component.SectionLabel
+import dev.omnikit.core.designsystem.component.ToolPageSubtitle
 import dev.omnikit.core.designsystem.format.formatFileSize
 import dev.omnikit.core.designsystem.theme.LocalOmniColors
 import dev.omnikit.core.designsystem.theme.LocalOmniSpacing
@@ -58,6 +70,8 @@ import dev.omnikit.feature.media.engine.MediaContainer
 import dev.omnikit.feature.media.engine.RateControlMode
 import dev.omnikit.feature.media.engine.ResolutionPreset
 import dev.omnikit.feature.media.engine.VideoCodec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.util.Locale
 
@@ -104,6 +118,8 @@ fun MediaToolScreen(
                     .padding(horizontal = spacing.md, vertical = spacing.xs),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
+            ToolPageSubtitle("Convert, compress, trim, or extract audio using hardware encoders")
+
             if (!state.ffmpegReady) {
                 OmniCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -193,6 +209,7 @@ fun MediaToolScreen(
                 state.activeJob?.let { job ->
                     MediaJobResultCard(
                         job = job,
+                        beforeBytes = state.selected?.sizeBytes ?: 0L,
                         onOpen = viewModel::openOutput,
                         onShare = viewModel::shareOutput,
                     )
@@ -210,6 +227,29 @@ private fun SourceMediaCard(
     onPick: () -> Unit,
 ) {
     val spacing = LocalOmniSpacing.current
+    val context = LocalContext.current
+    var frameBitmap by remember(selected?.uri) { mutableStateOf<Bitmap?>(null) }
+
+    LaunchedEffect(selected?.uri) {
+        val uri = selected?.uri
+        frameBitmap =
+            if (uri != null && selected.probe.width != null) {
+                withContext(Dispatchers.IO) {
+                    val mmr = MediaMetadataRetriever()
+                    try {
+                        mmr.setDataSource(context, uri)
+                        mmr.getFrameAtTime(0L)
+                    } catch (_: RuntimeException) {
+                        null
+                    } finally {
+                        runCatching { mmr.release() }
+                    }
+                }
+            } else {
+                null
+            }
+    }
+
     OmniCard(onClick = onPick, modifier = Modifier.fillMaxWidth()) {
         if (selected == null) {
             Row(
@@ -231,20 +271,38 @@ private fun SourceMediaCard(
                 }
             }
         } else {
-            Text(
-                text = selected.displayName,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                if (selected.sizeBytes > 0) OmniMetricPill(formatFileSize(selected.sizeBytes))
-                if (selected.probe.durationMs > 0) {
-                    OmniMetricPill(formatDuration(selected.probe.durationMs))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            ) {
+                frameBitmap?.let { bmp ->
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = selected.displayName,
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                    )
                 }
-                if (selected.probe.width != null && selected.probe.height != null) {
-                    OmniMetricPill("${selected.probe.width}×${selected.probe.height}")
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = selected.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        if (selected.sizeBytes > 0) OmniMetricPill(formatFileSize(selected.sizeBytes))
+                        if (selected.probe.durationMs > 0) {
+                            OmniMetricPill(formatDuration(selected.probe.durationMs))
+                        }
+                        if (selected.probe.width != null && selected.probe.height != null) {
+                            OmniMetricPill("${selected.probe.width}×${selected.probe.height}")
+                        }
+                    }
                 }
             }
         }
@@ -455,11 +513,13 @@ private fun TrimCard(
 @Composable
 private fun MediaJobResultCard(
     job: JobEntity,
+    beforeBytes: Long,
     onOpen: (String) -> Unit,
     onShare: (String) -> Unit,
 ) {
     val spacing = LocalOmniSpacing.current
     val colors = LocalOmniColors.current
+    val context = LocalContext.current
     val dotColor =
         when (job.status) {
             JobStatus.DONE -> colors.success
@@ -467,6 +527,21 @@ private fun MediaJobResultCard(
             JobStatus.RUNNING, JobStatus.QUEUED -> colors.warning
             JobStatus.CANCELLED -> colors.textMuted
         }
+    val firstUri =
+        remember(job.outputUrisJson) {
+            job.outputUrisJson?.let { raw ->
+                runCatching { Json.decodeFromString<List<String>>(raw).firstOrNull() }.getOrNull()
+            }
+        }
+    var afterBytes by remember(firstUri) { mutableStateOf(0L) }
+    LaunchedEffect(firstUri) {
+        if (firstUri != null) {
+            afterBytes =
+                runCatching {
+                    context.contentResolver.openAssetFileDescriptor(Uri.parse(firstUri), "r")?.use { it.length } ?: 0L
+                }.getOrDefault(0L)
+        }
+    }
 
     OmniCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -492,43 +567,43 @@ private fun MediaJobResultCard(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
         }
-        job.outputSummary?.let { summary ->
-            Spacer(modifier = Modifier.height(spacing.xs))
-            OmniMetricPill(text = summary)
+        if (job.status == JobStatus.DONE && beforeBytes > 0L && afterBytes > 0L) {
+            Spacer(modifier = Modifier.height(spacing.sm))
+            BeforeAfterSizeMeter(beforeBytes = beforeBytes, afterBytes = afterBytes)
+        } else {
+            job.outputSummary?.let { summary ->
+                Spacer(modifier = Modifier.height(spacing.xs))
+                OmniMetricPill(text = summary)
+            }
         }
         job.error?.let { err ->
             Spacer(modifier = Modifier.height(spacing.xs))
             Text(err, style = MaterialTheme.typography.bodyMedium, color = colors.error)
         }
-        if (job.status == JobStatus.DONE && !job.outputUrisJson.isNullOrBlank()) {
-            val firstUri =
-                runCatching { Json.decodeFromString<List<String>>(job.outputUrisJson!!).firstOrNull() }
-                    .getOrNull()
-            if (firstUri != null) {
-                Spacer(modifier = Modifier.height(spacing.xs))
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    OutlinedButton(
-                        onClick = { onOpen(firstUri) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.OpenInNew,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text("Open")
-                    }
-                    OutlinedButton(
-                        onClick = { onShare(firstUri) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text("Share")
-                    }
+        if (job.status == JobStatus.DONE && firstUri != null) {
+            Spacer(modifier = Modifier.height(spacing.xs))
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                OutlinedButton(
+                    onClick = { onOpen(firstUri) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Open")
+                }
+                OutlinedButton(
+                    onClick = { onShare(firstUri) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Share")
                 }
             }
         }

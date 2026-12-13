@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.FilterChip
@@ -178,7 +178,11 @@ private fun JobRowCard(
         ) {
             if (job.status == JobStatus.DONE) {
                 IconButton(onClick = onOpen) {
-                    Icon(Icons.Outlined.OpenInNew, contentDescription = "Open", modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = "Open",
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
                 IconButton(onClick = onShare) {
                     Icon(Icons.Outlined.Share, contentDescription = "Share", modifier = Modifier.size(20.dp))

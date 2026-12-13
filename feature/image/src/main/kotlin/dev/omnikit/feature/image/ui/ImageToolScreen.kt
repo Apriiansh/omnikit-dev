@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,8 +20,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -39,10 +40,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,9 +56,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import dev.omnikit.core.data.db.JobEntity
 import dev.omnikit.core.data.db.JobStatus
+import dev.omnikit.core.designsystem.component.BeforeAfterSizeMeter
 import dev.omnikit.core.designsystem.component.OmniCard
 import dev.omnikit.core.designsystem.component.OmniMetricPill
 import dev.omnikit.core.designsystem.component.SectionLabel
+import dev.omnikit.core.designsystem.component.ToolPageSubtitle
 import dev.omnikit.core.designsystem.format.formatFileSize
 import dev.omnikit.core.designsystem.theme.LocalOmniColors
 import dev.omnikit.core.designsystem.theme.LocalOmniSpacing
@@ -87,7 +94,7 @@ fun ImageToolScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Image convert and compress") },
+                title = { Text("Image") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -105,6 +112,8 @@ fun ImageToolScreen(
                     .padding(horizontal = spacing.md, vertical = spacing.sm),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
+            ToolPageSubtitle("Convert JPG, PNG, WEBP, resize, or compress to a target file size")
+
             SourceImageCard(
                 selected = state.selected,
                 onPick = {
@@ -153,6 +162,8 @@ fun ImageToolScreen(
                 state.activeJob?.let { job ->
                     ActiveJobCard(
                         job = job,
+                        beforeUri = state.selected?.uri,
+                        beforeBytes = state.selected?.sizeBytes ?: 0L,
                         onOpen = viewModel::openOutput,
                         onShare = viewModel::shareOutput,
                     )
@@ -387,11 +398,14 @@ private fun ResizeSection(
 @Composable
 private fun ActiveJobCard(
     job: JobEntity,
+    beforeUri: Uri?,
+    beforeBytes: Long,
     onOpen: (String) -> Unit,
     onShare: (String) -> Unit,
 ) {
     val spacing = LocalOmniSpacing.current
     val colors = LocalOmniColors.current
+    val context = LocalContext.current
     val dotColor =
         when (job.status) {
             JobStatus.DONE -> colors.success
@@ -399,6 +413,21 @@ private fun ActiveJobCard(
             JobStatus.RUNNING, JobStatus.QUEUED -> colors.warning
             JobStatus.CANCELLED -> colors.textMuted
         }
+    val firstUri =
+        remember(job.outputUrisJson) {
+            job.outputUrisJson?.let { raw ->
+                runCatching { Json.decodeFromString<List<String>>(raw).firstOrNull() }.getOrNull()
+            }
+        }
+    var afterBytes by remember(firstUri) { mutableStateOf(0L) }
+    LaunchedEffect(firstUri) {
+        if (firstUri != null) {
+            afterBytes =
+                runCatching {
+                    context.contentResolver.openAssetFileDescriptor(Uri.parse(firstUri), "r")?.use { it.length } ?: 0L
+                }.getOrDefault(0L)
+        }
+    }
 
     OmniCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -421,9 +450,45 @@ private fun ActiveJobCard(
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
-        job.outputSummary?.let { summary ->
+        if (job.status == JobStatus.DONE && beforeUri != null && firstUri != null) {
             Spacer(modifier = Modifier.height(spacing.sm))
-            OmniMetricPill(text = summary)
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AsyncImage(
+                        model = beforeUri,
+                        contentDescription = "Before",
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(12.dp)),
+                    )
+                    Text("Before", style = MaterialTheme.typography.labelMedium, color = colors.textMuted)
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AsyncImage(
+                        model = Uri.parse(firstUri),
+                        contentDescription = "After",
+                        contentScale = ContentScale.Crop,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(12.dp)),
+                    )
+                    Text("After", style = MaterialTheme.typography.labelMedium, color = colors.accentHighlight)
+                }
+            }
+            if (beforeBytes > 0L && afterBytes > 0L) {
+                Spacer(modifier = Modifier.height(spacing.sm))
+                BeforeAfterSizeMeter(beforeBytes = beforeBytes, afterBytes = afterBytes)
+            }
+        } else {
+            job.outputSummary?.let { summary ->
+                Spacer(modifier = Modifier.height(spacing.sm))
+                OmniMetricPill(text = summary)
+            }
         }
 
         job.error?.let { err ->
@@ -431,31 +496,30 @@ private fun ActiveJobCard(
             Text(err, style = MaterialTheme.typography.bodyMedium, color = colors.error)
         }
 
-        if (job.status == JobStatus.DONE && !job.outputUrisJson.isNullOrBlank()) {
-            val firstUri =
-                runCatching { Json.decodeFromString<List<String>>(job.outputUrisJson!!).firstOrNull() }
-                    .getOrNull()
-            if (firstUri != null) {
-                Spacer(modifier = Modifier.height(spacing.sm))
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    OutlinedButton(
-                        onClick = { onOpen(firstUri) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text("Open")
-                    }
-                    OutlinedButton(
-                        onClick = { onShare(firstUri) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text("Share")
-                    }
+        if (job.status == JobStatus.DONE && firstUri != null) {
+            Spacer(modifier = Modifier.height(spacing.sm))
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                OutlinedButton(
+                    onClick = { onOpen(firstUri) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Open")
+                }
+                OutlinedButton(
+                    onClick = { onShare(firstUri) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Share")
                 }
             }
         }

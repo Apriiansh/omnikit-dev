@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.omnikit.core.designsystem.component.OmniCard
 import dev.omnikit.core.designsystem.component.OmniMetricPill
 import dev.omnikit.core.designsystem.component.SectionLabel
+import dev.omnikit.core.designsystem.component.ToolPageSubtitle
 import dev.omnikit.core.designsystem.theme.LocalOmniColors
 import dev.omnikit.core.designsystem.theme.LocalOmniSpacing
 import dev.omnikit.feature.ocr.engine.OcrResult
@@ -127,7 +128,7 @@ fun OcrToolScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Text scanner (OCR)") },
+                title = { Text("Text scan") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
@@ -145,6 +146,8 @@ fun OcrToolScreen(
                     .padding(horizontal = spacing.md, vertical = spacing.xs),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
+            ToolPageSubtitle("Extract text offline from photos, your camera, or any screen")
+
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 OcrMode.entries.forEach { mode ->
                     FilterChip(

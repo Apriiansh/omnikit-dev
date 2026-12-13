@@ -3,7 +3,9 @@ package dev.omnikit.feature.home
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -89,7 +92,7 @@ fun HomeScreen(
             modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = spacing.md, vertical = spacing.md),
+                .padding(horizontal = spacing.md, vertical = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         Row(
@@ -97,30 +100,21 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
-                Text(text = appName, style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    text = "Offline file and media workbench",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(text = appName, style = MaterialTheme.typography.headlineMedium)
             OmniMetricPill(text = "On-device", dotColor = colors.success)
         }
 
-        // Hero moment: Smart Input Bar
+        // Smart Input bar
         OmniCard(modifier = Modifier.fillMaxWidth()) {
-            SectionLabel("Smart input")
-            Spacer(modifier = Modifier.height(spacing.xs))
             OutlinedTextField(
                 value = inputText,
                 onValueChange = {
                     inputText = it
                     feedback = null
                 },
-                placeholder = { Text("Paste a video link") },
+                placeholder = { Text("Paste a link or pick a file") },
                 singleLine = true,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -139,7 +133,7 @@ fun HomeScreen(
                                 onClick = { onOpenTool(Tool.DOWNLOAD, urlDetection.url) },
                                 shape = RoundedCornerShape(10.dp),
                             ) {
-                                Text("Open downloader")
+                                Text("Open")
                             }
                         }
                     }
@@ -173,7 +167,7 @@ fun HomeScreen(
                         if (text.isNotBlank()) inputText = text
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
                     Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.size(6.dp))
@@ -184,7 +178,7 @@ fun HomeScreen(
                         filePicker.launch(arrayOf("image/*", "application/pdf", "video/*", "audio/*"))
                     },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                 ) {
                     Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.size(6.dp))
@@ -193,92 +187,88 @@ fun HomeScreen(
             }
         }
 
+        // Clean 2-column tool grid (descriptions live inside each tool page)
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             SectionLabel("Tools")
 
-            ToolTile(
-                title = "Image convert and compress",
-                subtitle = "JPG, PNG, WEBP, target size, resize",
-                icon = Icons.Outlined.Image,
-                badge = "Ready",
-                ready = true,
-                onClick = { onOpenTool(Tool.IMAGE, null) },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                GridToolTile(
+                    title = "Image",
+                    icon = Icons.Outlined.Image,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenTool(Tool.IMAGE, null) },
+                )
+                GridToolTile(
+                    title = "PDF",
+                    icon = Icons.Outlined.PictureAsPdf,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenTool(Tool.PDF, null) },
+                )
+            }
 
-            ToolTile(
-                title = "PDF tools",
-                subtitle = "Merge, split, images to PDF, compress, page grid",
-                icon = Icons.Outlined.PictureAsPdf,
-                badge = "Ready",
-                ready = true,
-                onClick = { onOpenTool(Tool.PDF, null) },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                GridToolTile(
+                    title = "Text scan",
+                    icon = Icons.Outlined.DocumentScanner,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenTool(Tool.OCR, null) },
+                )
+                GridToolTile(
+                    title = "Video",
+                    icon = Icons.Outlined.VideoSettings,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenTool(Tool.VIDEO, null) },
+                )
+            }
 
-            ToolTile(
-                title = "Text scanner",
-                subtitle = "Camera, image, and floating screen OCR",
-                icon = Icons.Outlined.DocumentScanner,
-                badge = "Ready",
-                ready = true,
-                onClick = { onOpenTool(Tool.OCR, null) },
-            )
-
-            ToolTile(
-                title = "Video and audio",
-                subtitle = "Convert, compress, trim, audio extract",
-                icon = Icons.Outlined.VideoSettings,
-                badge = "Ready",
-                ready = true,
-                onClick = { onOpenTool(Tool.VIDEO, null) },
-            )
-
-            ToolTile(
-                title = "Downloader",
-                subtitle = if (youtubeEnabled) "YT, FB, X, Threads, IG, TikTok" else "FB, X, Threads, IG, TikTok",
-                icon = Icons.Outlined.Download,
-                badge = "Ready",
-                ready = true,
-                onClick = { onOpenTool(Tool.DOWNLOAD, null) },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                GridToolTile(
+                    title = "Downloader",
+                    icon = Icons.Outlined.Download,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenTool(Tool.DOWNLOAD, null) },
+                )
+                Spacer(modifier = Modifier.weight(1f))
+            }
         }
     }
 }
 
 @Composable
-private fun ToolTile(
+private fun GridToolTile(
     title: String,
-    subtitle: String,
     icon: ImageVector,
-    badge: String,
-    ready: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val spacing = LocalOmniSpacing.current
     val colors = LocalOmniColors.current
-    OmniCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    OmniCard(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = spacing.md,
+        cornerRadius = 20.dp,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surfaceRaised),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            OmniMetricPill(
-                text = badge,
-                dotColor = if (ready) colors.success else colors.textMuted,
+                tint = MaterialTheme.colorScheme.onSurface,
             )
         }
+        Spacer(modifier = Modifier.height(spacing.md))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
