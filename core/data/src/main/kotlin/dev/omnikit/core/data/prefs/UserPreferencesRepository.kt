@@ -26,7 +26,7 @@ data class UserPreferences(
     val crashReportsEnabled: Boolean = true,
     val analyticsEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val outputSubfolder: String = "Omnikit",
+    val outputSubfolder: String = "Slabkit",
 )
 
 @Singleton
@@ -52,7 +52,7 @@ class UserPreferencesRepository
                     crashReportsEnabled = prefs[Keys.CRASH_REPORTS] ?: true,
                     analyticsEnabled = prefs[Keys.ANALYTICS] ?: true,
                     themeMode = theme,
-                    outputSubfolder = prefs[Keys.OUTPUT_SUBFOLDER]?.takeIf { it.isNotBlank() } ?: "Omnikit",
+                    outputSubfolder = prefs[Keys.OUTPUT_SUBFOLDER]?.takeIf { it.isNotBlank() } ?: "Slabkit",
                 )
             }
 
@@ -80,7 +80,7 @@ class UserPreferencesRepository
         }
 
         suspend fun setOutputSubfolder(subfolder: String) {
-            val sanitized = subfolder.trim().replace(Regex("[^A-Za-z0-9_\\- ]"), "").ifBlank { "Omnikit" }
+            val sanitized = subfolder.trim().replace(Regex("[^A-Za-z0-9_\\- ]"), "").ifBlank { "Slabkit" }
             context.omniDataStore.edit { it[Keys.OUTPUT_SUBFOLDER] = sanitized }
         }
     }

@@ -28,7 +28,7 @@ class JobNotificationFactory
                     "Background jobs",
                     NotificationManager.IMPORTANCE_LOW,
                 ).apply {
-                    description = "Shows progress for active Omnikit jobs"
+                    description = "Shows progress for active Slabkit jobs"
                 }
             notificationManager.createNotificationChannel(channel)
         }

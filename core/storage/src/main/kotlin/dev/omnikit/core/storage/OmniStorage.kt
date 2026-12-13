@@ -61,7 +61,7 @@ class OmniStorage
             fileName: String,
             mimeType: String,
             category: OutputCategory,
-            subfolder: String = "Omnikit",
+            subfolder: String = "Slabkit",
         ): Uri =
             withContext(Dispatchers.IO) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -102,7 +102,7 @@ class OmniStorage
             fileName: String,
             mimeType: String,
             category: OutputCategory,
-            subfolder: String = "Omnikit",
+            subfolder: String = "Slabkit",
         ): Uri =
             withContext(Dispatchers.IO) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

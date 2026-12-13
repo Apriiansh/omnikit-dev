@@ -1,5 +1,7 @@
 package dev.omnikit.feature.settings
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -23,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +46,7 @@ fun SettingsScreen(
 ) {
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val spacing = LocalOmniSpacing.current
+    val context = LocalContext.current
     var folderInput by remember { mutableStateOf(prefs.outputSubfolder) }
 
     LaunchedEffect(prefs.outputSubfolder) {
@@ -115,6 +120,15 @@ fun SettingsScreen(
                 checked = prefs.analyticsEnabled,
                 onCheckedChange = viewModel::setAnalytics,
             )
+            Spacer(modifier = Modifier.height(spacing.sm))
+            OutlinedButton(
+                onClick = {
+                    val url = "https://apriiansh.github.io/omnikit-dev/privacy-policy.html"
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                },
+            ) {
+                Text("Read privacy policy")
+            }
         }
 
         OmniCard(modifier = Modifier.fillMaxWidth()) {

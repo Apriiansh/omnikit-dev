@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slabkit Privacy Policy</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f7f8;
+      --surface: #ffffff;
+      --text: #141519;
+      --muted: #4b4e57;
+      --border: rgba(20, 21, 25, 0.12);
+      --accent: #1d4ed8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101114;
+        --surface: #17181d;
+        --text: #f2f3f6;
+        --muted: #a7aab4;
+        --border: rgba(242, 243, 246, 0.12);
+        --accent: #60a5fa;
+      }
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    main {
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 32px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    h1 { margin-top: 0; font-size: 1.75rem; }
+    h2 { margin-top: 1.75rem; font-size: 1.15rem; }
+    p, li { color: var(--muted); }
+    a { color: var(--accent); }
+    .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Slabkit Privacy Policy</h1>
+    <p class="meta">Last updated: December 13, 2026</p>
+    <p>Slabkit is an offline-first Android utility app for image conversion, PDF editing, text scanning (OCR), video/audio conversion, and media downloading.</p>
+
+    <h2>1. Local processing</h2>
+    <p>All file processing runs on your device. Slabkit does not upload your images, PDFs, videos, audio files, camera photos, screen captures, or extracted text to our servers. There are no user accounts.</p>
+
+    <h2>2. Permissions</h2>
+    <ul>
+      <li><strong>Camera:</strong> Captures a still photo for offline OCR text recognition. Temporary photos are deleted after scanning.</li>
+      <li><strong>Overlay and Screen capture:</strong> Used only when you start the floating screen OCR scanner. Captures one frame on tap, runs offline OCR, and discards the frame from memory.</li>
+      <li><strong>Notifications:</strong> Shows progress for active background jobs and the active screen scanner.</li>
+      <li><strong>Internet:</strong> Used only when you download media links, update the yt-dlp engine, or keep telemetry enabled.</li>
+    </ul>
+
+    <h2>3. Optional telemetry</h2>
+    <p>You can turn telemetry on or off during first start and at any time in Settings.</p>
+    <ul>
+      <li><strong>Crash reports (Sentry):</strong> Sends technical crash traces to help fix bugs. Personal data collection is disabled.</li>
+      <li><strong>Anonymous usage analytics (PostHog):</strong> Counts completed tool runs without file names, file contents, URLs, or personal identifiers.</li>
+    </ul>
+
+    <h2>4. Data stored on your device</h2>
+    <p>Output files are saved to your public folders (Pictures/Slabkit, Movies/Slabkit, Music/Slabkit, Documents/Slabkit). Job history stays in a local SQLite database and can be cleared in the Activity tab.</p>
+
+    <h2>5. Contact</h2>
+    <p>Questions or requests: <a href="https://github.com/Apriiansh/omnikit-dev">github.com/Apriiansh/omnikit-dev</a></p>
+  </main>
+</body>
+</html>

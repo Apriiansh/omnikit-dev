@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top-left cobalt-slate primary workbench slab -->
+    <path
+        android:fillColor="#2563EB"
+        android:pathData="M34,30h26a4,4 0 0,1 4,4v12a4,4 0 0,1 -4,4h-26a4,4 0 0,1 -4,-4v-12a4,4 0 0,1 4,-4z" />
+    <!-- Top-right precision off-white module block -->
+    <path
+        android:fillColor="#F2F3F6"
+        android:pathData="M72,30h4a4,4 0 0,1 4,4v12a4,4 0 0,1 -4,4h-4a4,4 0 0,1 -4,-4v-12a4,4 0 0,1 4,-4z" />
+    <!-- Middle-left muted slate bar -->
+    <path
+        android:fillColor="#93B4FF"
+        android:pathData="M34,56h12a4,4 0 0,1 4,4v14a4,4 0 0,1 -4,4h-12a4,4 0 0,1 -4,-4v-14a4,4 0 0,1 4,-4z" />
+    <!-- Bottom-right main off-white slab -->
+    <path
+        android:fillColor="#F2F3F6"
+        android:pathData="M58,56h18a4,4 0 0,1 4,4v14a4,4 0 0,1 -4,4h-18a4,4 0 0,1 -4,-4v-14a4,4 0 0,1 4,-4z" />
+</vector>
