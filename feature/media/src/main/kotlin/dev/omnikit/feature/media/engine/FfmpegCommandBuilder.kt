@@ -11,22 +11,9 @@ object FfmpegCommandBuilder {
     fun parseTimeSeconds(raw: String): Double? {
         val text = raw.trim()
         if (text.isEmpty()) return null
-        val parts = text.split(':')
-        return when (parts.size) {
-            1 -> parts[0].toDoubleOrNull()?.takeIf { it >= 0.0 }
-            2 -> {
-                val m = parts[0].toDoubleOrNull() ?: return null
-                val s = parts[1].toDoubleOrNull() ?: return null
-                if (m < 0.0 || s < 0.0) null else m * 60.0 + s
-            }
-            3 -> {
-                val h = parts[0].toDoubleOrNull() ?: return null
-                val m = parts[1].toDoubleOrNull() ?: return null
-                val s = parts[2].toDoubleOrNull() ?: return null
-                if (h < 0.0 || m < 0.0 || s < 0.0) null else h * 3600.0 + m * 60.0 + s
-            }
-            else -> null
-        }
+        val values = text.split(':').map { it.toDoubleOrNull() }
+        if (values.size !in 1..3 || values.any { it == null || it < 0.0 }) return null
+        return values.filterNotNull().fold(0.0) { acc, part -> acc * 60.0 + part }
     }
 
     /**

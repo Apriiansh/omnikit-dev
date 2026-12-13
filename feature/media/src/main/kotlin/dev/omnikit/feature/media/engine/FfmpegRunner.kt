@@ -35,12 +35,14 @@ class FfmpegRunner
                 val retriever = MediaMetadataRetriever()
                 try {
                     retriever.setDataSource(context, uri)
-                    val dur =
-                        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-                    val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
-                    val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
-                    val br = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull()
-                    MediaProbeInfo(durationMs = dur, width = w, height = h, bitrateBps = br)
+
+                    fun meta(key: Int): String? = retriever.extractMetadata(key)
+                    MediaProbeInfo(
+                        durationMs = meta(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L,
+                        width = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull(),
+                        height = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull(),
+                        bitrateBps = meta(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull(),
+                    )
                 } finally {
                     runCatching { retriever.release() }
                 }

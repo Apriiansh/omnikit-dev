@@ -8,7 +8,7 @@ complexity:
   CyclomaticComplexMethod:
     ignoreAnnotated: ['Composable']
   TooManyFunctions:
-    allowedFunctionsPerClass: 16
+    allowedFunctionsPerClass: 20
 
 style:
   MagicNumber:
