@@ -21,3 +21,4 @@ Thumbs.db
 
 # Built native binaries (produced by GitHub Actions)
 feature/media/src/main/jniLibs/
+feature/downloader/src/main/jniLibs/

@@ -50,6 +50,7 @@ import dev.omnikit.core.detect.DetectionResult
 import dev.omnikit.core.detect.Tool
 import dev.omnikit.core.detect.ToolDetector
 import dev.omnikit.feature.activity.ActivityScreen
+import dev.omnikit.feature.downloader.ui.DownloaderToolScreen
 import dev.omnikit.feature.home.HomeScreen
 import dev.omnikit.feature.image.ui.ImageToolScreen
 import dev.omnikit.feature.media.ui.MediaToolScreen
@@ -87,6 +88,11 @@ private data class OcrToolRoute(
 @Serializable
 private data class MediaToolRoute(
     val uri: String? = null,
+)
+
+@Serializable
+private data class DownloaderToolRoute(
+    val url: String? = null,
 )
 
 private data class SharedPayload(
@@ -261,7 +267,14 @@ private fun SharedPayloadEffect(
                 navController.navigate(MediaToolRoute(uri = sharedPayload.uri))
             }
             !sharedPayload.text.isNullOrBlank() -> {
-                snackbarHostState.showSnackbar(sharedTextMessage(detector, sharedPayload.text))
+                when (val urlResult = detector.fromUrl(sharedPayload.text)) {
+                    is DetectionResult.DownloadUrl -> {
+                        navController.navigate(DownloaderToolRoute(url = urlResult.url))
+                    }
+                    else -> {
+                        snackbarHostState.showSnackbar(sharedTextMessage(detector, sharedPayload.text))
+                    }
+                }
             }
             else -> {
                 snackbarHostState.showSnackbar("Tool for this file arrives in a later milestone")
@@ -319,6 +332,7 @@ private fun OmniKitNavHost(
                         Tool.PDF -> navController.navigate(PdfToolRoute(uri = uri))
                         Tool.OCR -> navController.navigate(OcrToolRoute(uri = uri))
                         Tool.VIDEO -> navController.navigate(MediaToolRoute(uri = uri))
+                        Tool.DOWNLOAD -> navController.navigate(DownloaderToolRoute(url = uri))
                         else -> Unit
                     }
                 },
@@ -368,6 +382,15 @@ private fun OmniKitNavHost(
             val (uri) = entry.toRoute<MediaToolRoute>()
             MediaToolScreen(
                 initialUri = uri,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<DownloaderToolRoute> { entry ->
+            val (url) = entry.toRoute<DownloaderToolRoute>()
+            DownloaderToolScreen(
+                initialUrl = url,
+                youtubeEnabled = BuildConfig.YOUTUBE_ENABLED,
                 onBack = { navController.popBackStack() },
             )
         }

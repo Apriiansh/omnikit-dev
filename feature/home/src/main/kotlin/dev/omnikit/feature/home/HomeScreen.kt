@@ -136,7 +136,7 @@ fun HomeScreen(
                         ) {
                             OmniMetricPill(text = urlDetection.host, dotColor = colors.accentHighlight)
                             Button(
-                                onClick = { onUpcomingTool(Tool.DOWNLOAD) },
+                                onClick = { onOpenTool(Tool.DOWNLOAD, urlDetection.url) },
                                 shape = RoundedCornerShape(10.dp),
                             ) {
                                 Text("Open downloader")
@@ -232,13 +232,13 @@ fun HomeScreen(
                 onClick = { onOpenTool(Tool.VIDEO, null) },
             )
 
-            CompactToolTile(
+            ToolTile(
                 title = "Downloader",
-                subtitle = if (youtubeEnabled) "YT, X, IG, TikTok, FB" else "X, IG, TikTok, FB",
+                subtitle = if (youtubeEnabled) "YT, FB, X, Threads, IG, TikTok" else "FB, X, Threads, IG, TikTok",
                 icon = Icons.Outlined.Download,
-                milestone = "M5",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onUpcomingTool(Tool.DOWNLOAD) },
+                badge = "Ready",
+                ready = true,
+                onClick = { onOpenTool(Tool.DOWNLOAD, null) },
             )
         }
     }
@@ -280,40 +280,5 @@ private fun ToolTile(
                 dotColor = if (ready) colors.success else colors.textMuted,
             )
         }
-    }
-}
-
-@Composable
-private fun CompactToolTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    milestone: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val spacing = LocalOmniSpacing.current
-    OmniCard(onClick = onClick, modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OmniMetricPill(text = milestone)
-        }
-        Spacer(modifier = Modifier.height(spacing.sm))
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

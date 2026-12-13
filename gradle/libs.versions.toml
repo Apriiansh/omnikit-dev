@@ -17,6 +17,7 @@ pdfbox = "2.0.27.0"
 reorderable = "3.1.0"
 camerax = "1.6.2"
 mlkitText = "16.0.1"
+chaquopy = "17.2.0"
 serialization = "1.13.0"
 coroutines = "1.11.0"
 sentry = "8.68.0"
@@ -83,6 +84,7 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
+chaquopy = { id = "com.chaquo.python", version.ref = "chaquopy" }
 
 # Project convention plugins
 omnikit-android-application = { id = "omnikit.android.application", version = "unspecified" }
