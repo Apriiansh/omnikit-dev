@@ -52,6 +52,7 @@ import dev.omnikit.core.detect.ToolDetector
 import dev.omnikit.feature.activity.ActivityScreen
 import dev.omnikit.feature.home.HomeScreen
 import dev.omnikit.feature.image.ui.ImageToolScreen
+import dev.omnikit.feature.ocr.ui.OcrToolScreen
 import dev.omnikit.feature.pdf.ui.PdfToolScreen
 import dev.omnikit.feature.settings.SettingsScreen
 import kotlinx.coroutines.launch
@@ -74,6 +75,11 @@ private data class ImageToolRoute(
 
 @Serializable
 private data class PdfToolRoute(
+    val uri: String? = null,
+)
+
+@Serializable
+private data class OcrToolRoute(
     val uri: String? = null,
 )
 
@@ -300,6 +306,7 @@ private fun OmniKitNavHost(
                     when (tool) {
                         Tool.IMAGE -> navController.navigate(ImageToolRoute(uri = uri))
                         Tool.PDF -> navController.navigate(PdfToolRoute(uri = uri))
+                        Tool.OCR -> navController.navigate(OcrToolRoute(uri = uri))
                         else -> Unit
                     }
                 },
@@ -332,6 +339,14 @@ private fun OmniKitNavHost(
         composable<PdfToolRoute> { entry ->
             val (uri) = entry.toRoute<PdfToolRoute>()
             PdfToolScreen(
+                initialUri = uri,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<OcrToolRoute> { entry ->
+            val (uri) = entry.toRoute<OcrToolRoute>()
+            OcrToolScreen(
                 initialUri = uri,
                 onBack = { navController.popBackStack() },
             )

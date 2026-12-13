@@ -214,15 +214,16 @@ fun HomeScreen(
                 onClick = { onOpenTool(Tool.PDF, null) },
             )
 
+            ToolTile(
+                title = "Text scanner",
+                subtitle = "Camera, image, and floating screen OCR",
+                icon = Icons.Outlined.DocumentScanner,
+                badge = "Ready",
+                ready = true,
+                onClick = { onOpenTool(Tool.OCR, null) },
+            )
+
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                CompactToolTile(
-                    title = "Text scanner",
-                    subtitle = "Camera, image, screen",
-                    icon = Icons.Outlined.DocumentScanner,
-                    milestone = "M3",
-                    modifier = Modifier.weight(1f),
-                    onClick = { onUpcomingTool(Tool.OCR) },
-                )
                 CompactToolTile(
                     title = "Video and audio",
                     subtitle = "Convert and compress",
@@ -231,16 +232,15 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                     onClick = { onUpcomingTool(Tool.VIDEO) },
                 )
+                CompactToolTile(
+                    title = "Downloader",
+                    subtitle = if (youtubeEnabled) "YT, X, IG, TikTok, FB" else "X, IG, TikTok, FB",
+                    icon = Icons.Outlined.Download,
+                    milestone = "M5",
+                    modifier = Modifier.weight(1f),
+                    onClick = { onUpcomingTool(Tool.DOWNLOAD) },
+                )
             }
-
-            CompactToolTile(
-                title = "Downloader",
-                subtitle = if (youtubeEnabled) "YT, X, IG, TikTok, FB" else "X, IG, TikTok, FB",
-                icon = Icons.Outlined.Download,
-                milestone = "M5",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onUpcomingTool(Tool.DOWNLOAD) },
-            )
         }
     }
 }
