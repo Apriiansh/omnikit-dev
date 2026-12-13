@@ -74,7 +74,7 @@ fun HomeScreen(
             when (val detected = detector.fromMime(mime)) {
                 is DetectionResult.MatchingTools -> {
                     val primary = detected.tools.first()
-                    if (primary == Tool.IMAGE || primary == Tool.PDF) {
+                    if (primary == Tool.IMAGE || primary == Tool.PDF || primary == Tool.VIDEO) {
                         onOpenTool(primary, uri.toString())
                     } else {
                         onUpcomingTool(primary)
@@ -223,24 +223,23 @@ fun HomeScreen(
                 onClick = { onOpenTool(Tool.OCR, null) },
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                CompactToolTile(
-                    title = "Video and audio",
-                    subtitle = "Convert and compress",
-                    icon = Icons.Outlined.VideoSettings,
-                    milestone = "M4",
-                    modifier = Modifier.weight(1f),
-                    onClick = { onUpcomingTool(Tool.VIDEO) },
-                )
-                CompactToolTile(
-                    title = "Downloader",
-                    subtitle = if (youtubeEnabled) "YT, X, IG, TikTok, FB" else "X, IG, TikTok, FB",
-                    icon = Icons.Outlined.Download,
-                    milestone = "M5",
-                    modifier = Modifier.weight(1f),
-                    onClick = { onUpcomingTool(Tool.DOWNLOAD) },
-                )
-            }
+            ToolTile(
+                title = "Video and audio",
+                subtitle = "Convert, compress, trim, audio extract",
+                icon = Icons.Outlined.VideoSettings,
+                badge = "Ready",
+                ready = true,
+                onClick = { onOpenTool(Tool.VIDEO, null) },
+            )
+
+            CompactToolTile(
+                title = "Downloader",
+                subtitle = if (youtubeEnabled) "YT, X, IG, TikTok, FB" else "X, IG, TikTok, FB",
+                icon = Icons.Outlined.Download,
+                milestone = "M5",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onUpcomingTool(Tool.DOWNLOAD) },
+            )
         }
     }
 }

@@ -1,0 +1,35 @@
+name: Build LGPL FFmpeg for Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      ffmpeg_version:
+        description: "FFmpeg release version"
+        required: false
+        default: "7.1.1"
+
+jobs:
+  build-ffmpeg:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm yasm pkg-config xz-utils make
+
+      - name: Build LGPL libffmpeg.so (arm64-v8a and armeabi-v7a)
+        env:
+          FFMPEG_VERSION: ${{ inputs.ffmpeg_version || '7.1.1' }}
+          OUT_DIR: ${{ github.workspace }}/native-build/ffmpeg/out
+        run: |
+          chmod +x native-build/ffmpeg/build-android.sh
+          ./native-build/ffmpeg/build-android.sh
+
+      - name: Upload jniLibs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnikit-ffmpeg-lgpl-jnilibs
+          path: native-build/ffmpeg/out/jniLibs/

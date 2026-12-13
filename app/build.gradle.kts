@@ -73,6 +73,7 @@ dependencies {
     implementation(project(":feature:image"))
     implementation(project(":feature:pdf"))
     implementation(project(":feature:ocr"))
+    implementation(project(":feature:media"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -52,6 +52,7 @@ import dev.omnikit.core.detect.ToolDetector
 import dev.omnikit.feature.activity.ActivityScreen
 import dev.omnikit.feature.home.HomeScreen
 import dev.omnikit.feature.image.ui.ImageToolScreen
+import dev.omnikit.feature.media.ui.MediaToolScreen
 import dev.omnikit.feature.ocr.ui.OcrToolScreen
 import dev.omnikit.feature.pdf.ui.PdfToolScreen
 import dev.omnikit.feature.settings.SettingsScreen
@@ -80,6 +81,11 @@ private data class PdfToolRoute(
 
 @Serializable
 private data class OcrToolRoute(
+    val uri: String? = null,
+)
+
+@Serializable
+private data class MediaToolRoute(
     val uri: String? = null,
 )
 
@@ -249,6 +255,11 @@ private fun SharedPayloadEffect(
                 mimeResult.tools.contains(Tool.PDF) -> {
                 navController.navigate(PdfToolRoute(uri = sharedPayload.uri))
             }
+            (sharedPayload.uri != null) &&
+                (mimeResult is DetectionResult.MatchingTools) &&
+                mimeResult.tools.contains(Tool.VIDEO) -> {
+                navController.navigate(MediaToolRoute(uri = sharedPayload.uri))
+            }
             !sharedPayload.text.isNullOrBlank() -> {
                 snackbarHostState.showSnackbar(sharedTextMessage(detector, sharedPayload.text))
             }
@@ -307,6 +318,7 @@ private fun OmniKitNavHost(
                         Tool.IMAGE -> navController.navigate(ImageToolRoute(uri = uri))
                         Tool.PDF -> navController.navigate(PdfToolRoute(uri = uri))
                         Tool.OCR -> navController.navigate(OcrToolRoute(uri = uri))
+                        Tool.VIDEO -> navController.navigate(MediaToolRoute(uri = uri))
                         else -> Unit
                     }
                 },
@@ -347,6 +359,14 @@ private fun OmniKitNavHost(
         composable<OcrToolRoute> { entry ->
             val (uri) = entry.toRoute<OcrToolRoute>()
             OcrToolScreen(
+                initialUri = uri,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<MediaToolRoute> { entry ->
+            val (uri) = entry.toRoute<MediaToolRoute>()
+            MediaToolScreen(
                 initialUri = uri,
                 onBack = { navController.popBackStack() },
             )

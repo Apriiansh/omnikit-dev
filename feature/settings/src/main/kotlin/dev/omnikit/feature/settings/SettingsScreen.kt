@@ -118,6 +118,18 @@ fun SettingsScreen(
         }
 
         OmniCard(modifier = Modifier.fillMaxWidth()) {
+            SectionLabel("Open-source licenses")
+            Spacer(modifier = Modifier.height(spacing.xs))
+            Text(
+                text =
+                    "Uses FFmpeg (LGPL-2.1, no GPL components, built from native-build/ffmpeg/build-android.sh), " +
+                        "PdfBox-Android (Apache-2.0), CameraX (Apache-2.0), Coil (Apache-2.0), and ML Kit.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        OmniCard(modifier = Modifier.fillMaxWidth()) {
             SectionLabel("Build")
             Spacer(modifier = Modifier.height(spacing.xs))
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
