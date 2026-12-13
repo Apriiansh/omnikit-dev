@@ -42,6 +42,7 @@ data class ImageJobOptions(
     val targetWidth: Int? = null,
     val targetHeight: Int? = null,
     val keepAspectRatio: Boolean = true,
+    val edit: ImageEditSpec = ImageEditSpec(),
 )
 
 data class TargetDimensions(

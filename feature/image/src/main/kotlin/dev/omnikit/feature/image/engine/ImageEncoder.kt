@@ -24,6 +24,7 @@ class ImageEncoder
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        private val editProcessor: ImageEditProcessor,
     ) {
         suspend fun readDimensions(uri: Uri): TargetDimensions? =
             withContext(Dispatchers.IO) {
@@ -55,13 +56,15 @@ class ImageEncoder
                 }
 
                 val sourceBitmap = decodeBitmap(uri)
+                var edited: Bitmap = sourceBitmap
                 try {
-                    val target = ImageResizeMath.computeDimensions(sourceBitmap.width, sourceBitmap.height, options)
+                    edited = editProcessor.applyEdits(sourceBitmap, options.edit)
+                    val target = ImageResizeMath.computeDimensions(edited.width, edited.height, options)
                     val resized =
-                        if (target.width != sourceBitmap.width || target.height != sourceBitmap.height) {
-                            Bitmap.createScaledBitmap(sourceBitmap, target.width, target.height, true)
+                        if (target.width != edited.width || target.height != edited.height) {
+                            Bitmap.createScaledBitmap(edited, target.width, target.height, true)
                         } else {
-                            sourceBitmap
+                            edited
                         }
 
                     try {
@@ -84,12 +87,75 @@ class ImageEncoder
                             }
                         EncodedImageResult(bytes = bytes, width = resized.width, height = resized.height)
                     } finally {
-                        if (resized !== sourceBitmap) resized.recycle()
+                        if (resized !== edited) resized.recycle()
                     }
                 } finally {
+                    if (edited !== sourceBitmap) edited.recycle()
                     sourceBitmap.recycle()
                 }
             }
+
+        suspend fun renderPreview(
+            uri: Uri,
+            edit: ImageEditSpec,
+            maxDim: Int = 960,
+        ): Bitmap =
+            withContext(Dispatchers.IO) {
+                val base = decodePreviewBitmap(uri, maxDim)
+                val baseSpec = edit.copy(boxes = emptyList(), strokes = emptyList())
+                if (!baseSpec.hasEdits) return@withContext base
+                var result: Bitmap? = null
+                try {
+                    result = editProcessor.applyEdits(base, baseSpec)
+                    result
+                } finally {
+                    if (result !== base) base.recycle()
+                }
+            }
+
+        private fun decodePreviewBitmap(
+            uri: Uri,
+            maxDim: Int,
+        ): Bitmap {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val source = ImageDecoder.createSource(context.contentResolver, uri)
+                return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    val w = info.size.width
+                    val h = info.size.height
+                    val longest = maxOf(w, h)
+                    if (longest > maxDim) {
+                        val scale = maxDim.toFloat() / longest.toFloat()
+                        decoder.setTargetSize(
+                            (w * scale).toInt().coerceAtLeast(1),
+                            (h * scale).toInt().coerceAtLeast(1),
+                        )
+                    }
+                }
+            }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxDim * 2) {
+                sample *= 2
+            }
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            val decoded =
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+                    ?: error("Cannot read the selected image.")
+            val longest = maxOf(decoded.width, decoded.height)
+            if (longest <= maxDim) return decoded
+            val scale = maxDim.toFloat() / longest.toFloat()
+            val scaled =
+                Bitmap.createScaledBitmap(
+                    decoded,
+                    (decoded.width * scale).toInt().coerceAtLeast(1),
+                    (decoded.height * scale).toInt().coerceAtLeast(1),
+                    true,
+                )
+            if (scaled !== decoded) decoded.recycle()
+            return scaled
+        }
 
         private fun decodeBitmap(uri: Uri): Bitmap =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

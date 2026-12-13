@@ -65,6 +65,7 @@ import dev.omnikit.core.designsystem.format.formatFileSize
 import dev.omnikit.core.designsystem.theme.LocalOmniColors
 import dev.omnikit.core.designsystem.theme.LocalOmniSpacing
 import dev.omnikit.feature.image.engine.CompressionMode
+import dev.omnikit.feature.image.engine.EditToolMode
 import dev.omnikit.feature.image.engine.ImageFormat
 import dev.omnikit.feature.image.engine.ResizeMode
 import kotlinx.serialization.json.Json
@@ -108,11 +109,13 @@ fun ImageToolScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = spacing.md, vertical = spacing.sm),
+                    .verticalScroll(
+                        state = rememberScrollState(),
+                        enabled = state.editor.toolMode == EditToolMode.NONE,
+                    ).padding(horizontal = spacing.md, vertical = spacing.sm),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            ToolPageSubtitle("Convert JPG, PNG, WEBP, resize, or compress to a target file size")
+            ToolPageSubtitle("Crop, remove background, blur or draw, and convert JPG, PNG, or WEBP")
 
             SourceImageCard(
                 selected = state.selected,
@@ -122,6 +125,12 @@ fun ImageToolScreen(
             )
 
             if (state.selected != null) {
+                ImageEditorSection(
+                    edit = state.options.edit,
+                    editor = state.editor,
+                    onAction = viewModel::onEditAction,
+                )
+
                 FormatSection(
                     selected = state.options.format,
                     onSelect = viewModel::setFormat,
@@ -232,6 +241,7 @@ private fun SourceImageCard(
                         selected.dimensions?.let { dims ->
                             OmniMetricPill(text = "${dims.width}×${dims.height}")
                         }
+                        OmniMetricPill(text = "EXIF stripped")
                     }
                 }
             }
