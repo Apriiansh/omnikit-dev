@@ -94,6 +94,51 @@ class OmniStorage
                 }
             }
 
+        /**
+         * Streams an existing file into the public MediaStore folder without loading it into RAM.
+         */
+        suspend fun saveFile(
+            sourceFile: File,
+            fileName: String,
+            mimeType: String,
+            category: OutputCategory,
+            subfolder: String = "Omnikit",
+        ): Uri =
+            withContext(Dispatchers.IO) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val collection = collectionUri(category)
+                    val relativePath = "${category.publicDir}/$subfolder"
+                    val values =
+                        ContentValues().apply {
+                            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                            put(MediaStore.MediaColumns.IS_PENDING, 1)
+                        }
+                    val uri =
+                        context.contentResolver.insert(collection, values)
+                            ?: error("Failed to create MediaStore entry for $fileName.")
+                    @Suppress("TooGenericExceptionCaught")
+                    try {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            sourceFile.inputStream().use { input -> input.copyTo(out) }
+                        } ?: error("Failed to open output stream for $uri.")
+                        val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                        context.contentResolver.update(uri, done, null, null)
+                        uri
+                    } catch (e: Exception) {
+                        context.contentResolver.delete(uri, null, null)
+                        throw e
+                    }
+                } else {
+                    val base = Environment.getExternalStoragePublicDirectory(category.publicDir)
+                    val dir = File(base, subfolder).apply { mkdirs() }
+                    val target = File(dir, fileName)
+                    sourceFile.copyTo(target, overwrite = true)
+                    Uri.fromFile(target)
+                }
+            }
+
         fun openFile(
             uri: Uri,
             mimeType: String?,

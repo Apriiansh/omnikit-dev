@@ -53,11 +53,16 @@ class OmniWorker
             @Suppress("TooGenericExceptionCaught")
             return try {
                 jobDao.updateProgress(spec.id, JobStatus.RUNNING, 0f)
+                var lastUpdateMs = 0L
                 val result =
                     runner.run(spec) { progress ->
-                        jobDao.updateProgress(spec.id, JobStatus.RUNNING, progress.fraction)
-                        runCatching {
-                            setForeground(notifications.createForegroundInfo(spec.id, spec.title, progress))
+                        val now = System.currentTimeMillis()
+                        if (now - lastUpdateMs >= PROGRESS_THROTTLE_MS || progress.fraction == 1f) {
+                            lastUpdateMs = now
+                            jobDao.updateProgress(spec.id, JobStatus.RUNNING, progress.fraction)
+                            runCatching {
+                                setForeground(notifications.createForegroundInfo(spec.id, spec.title, progress))
+                            }
                         }
                     }
                 jobDao.markDone(
@@ -84,5 +89,6 @@ class OmniWorker
 
         companion object {
             const val KEY_JOB_ID = "job_id"
+            private const val PROGRESS_THROTTLE_MS = 400L
         }
     }

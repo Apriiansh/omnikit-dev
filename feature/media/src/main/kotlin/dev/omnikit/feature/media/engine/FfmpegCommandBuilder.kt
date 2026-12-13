@@ -84,6 +84,10 @@ object FfmpegCommandBuilder {
         args += listOf("-c:v", options.videoCodec.ffmpegName)
         if (options.videoCodec == VideoCodec.COPY) return
 
+        if (options.videoCodec == VideoCodec.H264_HW || options.videoCodec == VideoCodec.HEVC_HW) {
+            args += listOf("-ndk_codec", "1")
+        }
+
         options.resolution.heightPx?.let { h ->
             args += listOf("-vf", "scale=-2:$h")
         }

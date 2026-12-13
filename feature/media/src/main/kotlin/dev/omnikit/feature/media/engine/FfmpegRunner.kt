@@ -59,7 +59,8 @@ class FfmpegRunner
                     "and place jniLibs into feature/media/src/main/jniLibs/."
             }
 
-            val fullCmd = listOf(bin.absolutePath, "-y", "-hide_banner", "-progress", "pipe:1", "-nostats") + args
+            val fullCmd =
+                listOf(bin.absolutePath, "-nostdin", "-y", "-hide_banner", "-progress", "pipe:1", "-nostats") + args
             val process = ProcessBuilder(fullCmd).redirectErrorStream(false).start()
             val stderrBuffer = StringBuilder()
             val stderrThread =

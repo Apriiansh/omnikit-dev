@@ -78,17 +78,17 @@ class MediaJobRunner
                 val isAudio = options.audioOnly || options.container.isAudioOnly
                 val category = if (isAudio) OutputCategory.AUDIO else OutputCategory.VIDEO
 
-                val outBytes = tempOut.readBytes()
+                val outLength = tempOut.length()
                 val savedUri =
-                    storage.saveBytes(
-                        bytes = outBytes,
+                    storage.saveFile(
+                        sourceFile = tempOut,
                         fileName = outName,
                         mimeType = options.container.mimeType,
                         category = category,
                         subfolder = subfolder,
                     )
 
-                val summary = formatSizeSummary(meta.sizeBytes, outBytes.size.toLong())
+                val summary = formatSizeSummary(meta.sizeBytes, outLength)
                 return JobResult(outputUris = listOf(savedUri.toString()), summary = summary)
             } finally {
                 tempIn.delete()
