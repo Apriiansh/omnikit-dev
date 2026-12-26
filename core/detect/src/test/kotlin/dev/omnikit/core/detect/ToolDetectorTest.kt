@@ -52,4 +52,9 @@ class ToolDetectorTest {
         )
         assertEquals(DetectionResult.Unknown, detector.fromMime("text/plain"))
     }
+
+    @Test
+    fun toolEnumIncludesSearch() {
+        assertTrue(Tool.SEARCH in Tool.entries)
+    }
 }

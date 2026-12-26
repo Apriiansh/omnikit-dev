@@ -8,6 +8,8 @@ enum class Tool {
     IMAGE,
     PDF,
     OCR,
+    SEARCH,
+    WATERMARK,
 }
 
 object SupportedHosts {

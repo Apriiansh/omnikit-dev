@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import dev.omnikit.core.designsystem.format.formatFileSize
 import dev.omnikit.core.designsystem.theme.LocalOmniColors
 import dev.omnikit.core.designsystem.theme.LocalOmniSpacing
+import dev.omnikit.core.designsystem.theme.OmniKitTheme
+import dev.omnikit.core.designsystem.theme.OmniPreviews
 
 @Composable
 fun OmniCard(
@@ -87,6 +89,15 @@ fun OmniMetricPill(
     dotColor: Color? = null,
 ) {
     val colors = LocalOmniColors.current
+    val horizontalPadding = 8.dp
+    val dotDiameter = 6.dp
+    val dotSpacing = 6.dp
+    val startPadding =
+        if (dotColor != null) {
+            horizontalPadding + dotDiameter + dotSpacing
+        } else {
+            horizontalPadding
+        }
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(8.dp),
@@ -94,19 +105,25 @@ fun OmniMetricPill(
         border = BorderStroke(1.dp, colors.hairline),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .drawBehind {
+                        if (dotColor != null) {
+                            val radius = dotDiameter.toPx() / 2f
+                            drawCircle(
+                                color = dotColor,
+                                radius = radius,
+                                center = Offset(horizontalPadding.toPx() + radius, size.height / 2f),
+                            )
+                        }
+                    }.padding(
+                        start = startPadding,
+                        top = 4.dp,
+                        end = horizontalPadding,
+                        bottom = 4.dp,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (dotColor != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(dotColor),
-                )
-            }
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium,
@@ -221,6 +238,31 @@ private fun SizeMeterBarRow(
                         .clip(RoundedCornerShape(3.dp))
                         .background(barColor),
             )
+        }
+    }
+}
+
+@OmniPreviews
+@Composable
+private fun OmniComponentsPreview() {
+    OmniKitTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SectionLabel("Components")
+                ToolPageSubtitle("Tactile workbench cards, pills, and size gauges")
+                OmniCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OmniMetricPill(text = "On-device", dotColor = LocalOmniColors.current.success)
+                        OmniMetricPill(text = "EXIF stripped")
+                    }
+                }
+                OmniCard(modifier = Modifier.fillMaxWidth()) {
+                    BeforeAfterSizeMeter(beforeBytes = 4_200_000L, afterBytes = 1_150_000L)
+                }
+            }
         }
     }
 }

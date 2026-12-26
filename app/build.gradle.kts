@@ -78,6 +78,8 @@ dependencies {
     implementation(project(":feature:ocr"))
     implementation(project(":feature:media"))
     implementation(project(":feature:downloader"))
+    implementation(project(":feature:search"))
+    implementation(project(":feature:watermark"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

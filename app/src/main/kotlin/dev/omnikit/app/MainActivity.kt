@@ -56,7 +56,9 @@ import dev.omnikit.feature.image.ui.ImageToolScreen
 import dev.omnikit.feature.media.ui.MediaToolScreen
 import dev.omnikit.feature.ocr.ui.OcrToolScreen
 import dev.omnikit.feature.pdf.ui.PdfToolScreen
+import dev.omnikit.feature.search.ui.SearchToolScreen
 import dev.omnikit.feature.settings.SettingsScreen
+import dev.omnikit.feature.watermark.ui.WatermarkToolScreen
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -93,6 +95,14 @@ private data class MediaToolRoute(
 @Serializable
 private data class DownloaderToolRoute(
     val url: String? = null,
+)
+
+@Serializable
+private data object SearchToolRoute
+
+@Serializable
+private data class WatermarkToolRoute(
+    val uri: String? = null,
 )
 
 private data class SharedPayload(
@@ -333,7 +343,8 @@ private fun OmniKitNavHost(
                         Tool.OCR -> navController.navigate(OcrToolRoute(uri = uri))
                         Tool.VIDEO -> navController.navigate(MediaToolRoute(uri = uri))
                         Tool.DOWNLOAD -> navController.navigate(DownloaderToolRoute(url = uri))
-                        else -> Unit
+                        Tool.SEARCH -> navController.navigate(SearchToolRoute)
+                        Tool.WATERMARK -> navController.navigate(WatermarkToolRoute(uri = uri))
                     }
                 },
                 onUpcomingTool = { tool ->
@@ -394,6 +405,20 @@ private fun OmniKitNavHost(
                 onBack = { navController.popBackStack() },
             )
         }
+
+        composable<SearchToolRoute> {
+            SearchToolScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<WatermarkToolRoute> { entry ->
+            val (uri) = entry.toRoute<WatermarkToolRoute>()
+            WatermarkToolScreen(
+                initialUri = uri,
+                onBack = { navController.popBackStack() },
+            )
+        }
     }
 }
 
@@ -425,4 +450,6 @@ private fun upcomingToolMessage(tool: Tool): String =
         Tool.VIDEO -> "Video and audio tools arrive in M4"
         Tool.DOWNLOAD -> "Downloader arrives in M5"
         Tool.IMAGE -> "Image tools"
+        Tool.SEARCH -> "File search"
+        Tool.WATERMARK -> "Watermark"
     }

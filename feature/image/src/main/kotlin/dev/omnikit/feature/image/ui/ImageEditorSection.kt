@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,6 +60,8 @@ import dev.omnikit.core.designsystem.component.OmniCard
 import dev.omnikit.core.designsystem.component.SectionLabel
 import dev.omnikit.core.designsystem.theme.LocalOmniColors
 import dev.omnikit.core.designsystem.theme.LocalOmniSpacing
+import dev.omnikit.core.designsystem.theme.OmniKitTheme
+import dev.omnikit.core.designsystem.theme.OmniPreviews
 import dev.omnikit.feature.image.engine.AspectRatioPreset
 import dev.omnikit.feature.image.engine.BackgroundFill
 import dev.omnikit.feature.image.engine.BoxAnnotation
@@ -527,6 +530,41 @@ private fun BackgroundFillRow(
                 onClick = { onSelect(fill) },
                 label = { Text(fill.label) },
             )
+        }
+    }
+}
+
+@OmniPreviews
+@Composable
+private fun ImageEditorSectionPreview() {
+    val sampleBitmap =
+        remember {
+            Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(0xFF334155.toInt())
+            }
+        }
+    OmniKitTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            Box(modifier = Modifier.padding(16.dp)) {
+                ImageEditorSection(
+                    edit =
+                        ImageEditSpec(
+                            aspectRatio = AspectRatioPreset.PORTRAIT_3_4,
+                            backgroundFill = BackgroundFill.BLUE,
+                            boxes =
+                                listOf(
+                                    BoxAnnotation(0.15f, 0.2f, 0.45f, 0.4f, isBlur = true),
+                                    BoxAnnotation(0.55f, 0.6f, 0.85f, 0.78f, isBlur = false),
+                                ),
+                        ),
+                    editor =
+                        EditorUiState(
+                            toolMode = EditToolMode.DRAW,
+                            previewBitmap = sampleBitmap,
+                        ),
+                    onAction = {},
+                )
+            }
         }
     }
 }
